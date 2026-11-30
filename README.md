@@ -4,11 +4,15 @@ NEWTON is a small physics engine written from scratch in C++17. It simulates cir
 
 It is a learning and portfolio project, not an industrial-grade engine. The scope (translation-only circles, no friction or rotation) is deliberately small so that every line can be explained and tested.
 
-![Random rain scenario with velocity vectors](docs/images/shot_rain.png)
+![Random rain scenario with velocity vectors](assets/screenshots/rain.png)
 
 | Pyramid on a static base | Billiards break (momentum stays exactly 12.00 kg·m/s) |
 |---|---|
-| ![Pyramid](docs/images/shot_pyramid.png) | ![Billiards](docs/images/shot_billiards.png) |
+| ![Pyramid](assets/screenshots/pyramid.png) | ![Billiards](assets/screenshots/billiards.png) |
+| **Newton's cradle (striker returns after the impulse travels through the row and back)** | **Light ball on a heavy one, dropped together: the light ball shoots up** |
+| ![Cradle](assets/screenshots/cradle.png) | ![Mass ratio](assets/screenshots/mass_ratio.png) |
+
+Screenshots are captured by the sandbox itself (`newton_sandbox --scenario N --frames F --screenshot file.png [--vectors]`).
 
 ## Status
 
