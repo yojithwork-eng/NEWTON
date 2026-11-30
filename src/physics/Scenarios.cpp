@@ -1,4 +1,4 @@
-﻿#include "newton/Scenarios.h"
+#include "newton/Scenarios.h"
 
 #include <algorithm>
 #include <cmath>
@@ -9,7 +9,7 @@ namespace newton {
 const char* scenarioName(Scenario s) {
     switch (s) {
         case Scenario::Rain:      return "Random rain";
-        case Scenario::Pyramid:   return "Pyramid stack";
+        case Scenario::Pyramid:   return "Pyramid (static base)";
         case Scenario::Cradle:    return "Newton's cradle";
         case Scenario::Billiards: return "Billiards break";
         case Scenario::MassRatio: return "Mass ratio (heavy vs light)";
@@ -57,8 +57,12 @@ void loadScenario(World& world, Scenario s, double restitution, std::uint32_t se
                 const int n = base - row;
                 const double y = c.minY + r + row * (2.0 * r * 0.866 + 0.001);  // sqrt(3)/2 packing
                 const double x0 = midX - (n - 1) * r;
-                for (int k = 0; k < n; ++k)
-                    world.addBody(makeBody({x0 + 2.0 * r * k, y}, r, 1.0, restitution));
+                for (int k = 0; k < n; ++k) {
+                    // Frictionless circles on a flat floor would just slide apart,
+                    // so the bottom row is static: the rest sit in its pockets.
+                    const Vec2 p{x0 + 2.0 * r * k, y};
+                    world.addBody(row == 0 ? makeStaticBody(p, r, restitution) : makeBody(p, r, 1.0, restitution));
+                }
             }
             break;
         }
