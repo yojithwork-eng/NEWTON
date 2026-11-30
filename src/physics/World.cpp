@@ -46,8 +46,73 @@ void World::detectBruteForce() {
         for (int j = i + 1; j < n; ++j) testPair(i, j);
 }
 
-// Placeholder until the optional spatial hash is added; same results, same cost.
-void World::detectSpatialHash() { detectBruteForce(); }
+// Spatial hash (uniform grid) broad phase.
+//
+// Idea: overlay a grid whose cell size is at least the largest diameter. Two
+// circles can only touch if their centres are in the same or adjacent cells,
+// so each body is tested only against the 3x3 block of cells around it
+// instead of against every other body. For roughly uniform density this makes
+// the number of narrow-phase checks O(n) instead of O(n^2).
+//
+// Implementation: a "counting sort" grid rather than std::unordered_map.
+//   1. compute each body's cell index
+//   2. count bodies per cell, prefix-sum the counts -> cellStart_
+//   3. scatter body indices into one flat array, grouped by cell
+// Everything lives in flat std::vectors reused between steps: no per-step
+// allocations and cache-friendly iteration.
+void World::detectSpatialHash() {
+    const int n = static_cast<int>(bodies.size());
+    if (n < 2) return;
+
+    double maxR = 0.0;
+    double loX = bodies[0].position.x, hiX = loX, loY = bodies[0].position.y, hiY = loY;
+    for (const Body& b : bodies) {
+        maxR = std::max(maxR, b.radius);
+        loX = std::min(loX, b.position.x); hiX = std::max(hiX, b.position.x);
+        loY = std::min(loY, b.position.y); hiY = std::max(hiY, b.position.y);
+    }
+    double cell = std::max(2.0 * maxR, 1e-6);
+    // Keep the grid a sane size even if a body has flown far away.
+    const double maxCells = 4096.0;
+    cell = std::max({cell, (hiX - loX) / maxCells, (hiY - loY) / maxCells});
+    const int cols = static_cast<int>((hiX - loX) / cell) + 1;
+    const int rows = static_cast<int>((hiY - loY) / cell) + 1;
+    const int cells = cols * rows;
+
+    auto cellX = [&](double x) { return std::min(cols - 1, static_cast<int>((x - loX) / cell)); };
+    auto cellY = [&](double y) { return std::min(rows - 1, static_cast<int>((y - loY) / cell)); };
+
+    bodyCell_.resize(n);
+    cellStart_.assign(cells + 1, 0);
+    for (int i = 0; i < n; ++i) {
+        bodyCell_[i] = cellY(bodies[i].position.y) * cols + cellX(bodies[i].position.x);
+        ++cellStart_[bodyCell_[i] + 1];
+    }
+    for (int c = 0; c < cells; ++c) cellStart_[c + 1] += cellStart_[c];   // prefix sum
+    cellBodies_.resize(n);
+    std::vector<int>& fill = scratchFill_;
+    fill.assign(cellStart_.begin(), cellStart_.end() - 1);
+    for (int i = 0; i < n; ++i) cellBodies_[fill[bodyCell_[i]]++] = i;
+
+    for (int i = 0; i < n; ++i) {
+        const int cx = bodyCell_[i] % cols, cy = bodyCell_[i] / cols;
+        for (int y = std::max(0, cy - 1); y <= std::min(rows - 1, cy + 1); ++y) {
+            for (int x = std::max(0, cx - 1); x <= std::min(cols - 1, cx + 1); ++x) {
+                const int c = y * cols + x;
+                for (int k = cellStart_[c]; k < cellStart_[c + 1]; ++k) {
+                    const int j = cellBodies_[k];
+                    if (j > i) testPair(i, j);   // each unordered pair exactly once
+                }
+            }
+        }
+    }
+
+    // Sort contacts into the same (a, b) order brute force produces. The
+    // sequential impulse solver is order-dependent, so this makes both broad
+    // phases give bit-identical simulations (verified by a unit test).
+    std::sort(contacts_.begin(), contacts_.end(),
+              [](const Contact& p, const Contact& q) { return p.a != q.a ? p.a < q.a : p.b < q.b; });
+}
 
 // Narrow phase: two circles overlap when the distance between centres is less
 // than the sum of radii. Compare squared distances to skip the sqrt for the

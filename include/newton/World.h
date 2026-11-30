@@ -80,7 +80,7 @@ private:
     std::vector<Contact> contacts_;
 
     // Spatial hash scratch buffers, reused between steps to avoid allocations.
-    std::vector<int> cellStart_, cellBodies_, bodyCell_;
+    std::vector<int> cellStart_, cellBodies_, bodyCell_, scratchFill_;
 };
 
 } // namespace newton

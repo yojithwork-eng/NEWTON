@@ -201,12 +201,14 @@ TEST(spatial_hash_matches_brute_force) {
         contactsB += b.lastStats().contacts;
     }
     CHECK(contactsA == contactsB);
+    CHECK(contactsA > 0);
     double maxDiff = 0.0;
     for (std::size_t i = 0; i < a.bodies.size(); ++i)
         maxDiff = std::max(maxDiff, distance(a.bodies[i].position, b.bodies[i].position));
-    // Contact order can differ, which changes the sequential solver slightly,
-    // so allow small differences rather than demanding bit-identical output.
-    CHECK(maxDiff < 0.5);
+    // Contacts are sorted into brute-force order, so the runs are bit-identical.
+    CHECK(maxDiff == 0.0);
+    // ...while the hash performs far fewer narrow-phase checks.
+    CHECK(b.lastStats().collisionChecks < a.lastStats().collisionChecks / 5);
 }
 
 // ---------------------------------------------------------------- Integration
