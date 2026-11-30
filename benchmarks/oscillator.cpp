@@ -78,7 +78,8 @@ int main(int argc, char** argv) {
     std::fprintf(series, "method,t,x,x_exact,energy_ratio\n");
 
     std::printf("%-20s %7s %7s %14s %14s %14s %14s\n", "method", "dt", "w*dt", "max|x err|", "rms x err", "E(T)/E0", "max|dE|/E0");
-    for (double dt : {0.001, 0.005, 0.01, 0.02, 0.05}) {
+    // 0.6 and 0.7 straddle semi-implicit Euler's stability limit w*dt = 2.
+    for (double dt : {0.001, 0.005, 0.01, 0.02, 0.05, 0.1, 0.6, 0.7}) {
         for (Integrator method : {Integrator::ExplicitEuler, Integrator::SemiImplicitEuler}) {
             RunResult r = run(method, k, m, A, dt, T, dt == 0.05 ? series : nullptr);
             std::fprintf(summary, "%s,%.4f,%.4f,%ld,%.9g,%.9g,%.9g,%.9g\n", integratorName(method), dt, w * dt,
